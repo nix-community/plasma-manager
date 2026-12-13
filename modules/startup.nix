@@ -1,6 +1,11 @@
 # Allows to run commands/scripts at startup (this is used by some of the other
 # modules, which may need to do this, but can also be used on its own)
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   cfg = config.programs.plasma;
   topScriptName = "run_all.sh";
@@ -70,13 +75,11 @@ let
       ${text}
       if [ $success -eq 1 ]; then
         echo "$last_update" > "$last_update_file"
-        ${
-          builtins.concatStringsSep "\n" (
-            map (
-              s: "echo ${s} >> ${config.xdg.dataHome}/plasma-manager/services_to_restart"
-            ) script.restartServices
-          )
-        }
+        ${builtins.concatStringsSep "\n" (
+          map (
+            s: "echo ${s} >> ${config.xdg.dataHome}/plasma-manager/services_to_restart"
+          ) script.restartServices
+        )}
       fi
     fi
   '';
@@ -208,8 +211,9 @@ in
         ];
 
         autostart = {
-           enable = lib.mkDefault true;
-           entries = [ (pkgs.writeText "plasma-manager-autostart.desktop" ''
+          enable = lib.mkDefault true;
+          entries = [
+            (pkgs.writeText "plasma-manager-autostart.desktop" ''
               [Desktop Entry]
               Type=Application
               Name=Plasma Manager theme application
