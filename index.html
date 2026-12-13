@@ -21,8 +21,9 @@
             //]]>
         </script>
 <script>
+//<![CDATA[
 function createObserver() {
-  const content = document.querySelector(".content");
+  const content = document.querySelector("main.content");
   const headings = content.querySelectorAll("h1, h2, h3, h4, h5, h6");
 
   const links = new Map();
@@ -76,6 +77,7 @@ function createObserver() {
 }
 
 document.addEventListener("DOMContentLoaded", createObserver);
+//]]>
         </script>
  <meta name="generator" content="nixos-render-docs" />
  <link rel="home" href="index.html" title="Plasma-Manager manual" />
