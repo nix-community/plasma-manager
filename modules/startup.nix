@@ -1,6 +1,11 @@
 # Allows to run commands/scripts at startup (this is used by some of the other
 # modules, which may need to do this, but can also be used on its own)
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   cfg = config.programs.plasma;
   topScriptName = "run_all.sh";
@@ -70,13 +75,11 @@ let
       ${text}
       if [ $success -eq 1 ]; then
         echo "$last_update" > "$last_update_file"
-        ${
-          builtins.concatStringsSep "\n" (
-            map (
-              s: "echo ${s} >> ${config.xdg.dataHome}/plasma-manager/services_to_restart"
-            ) script.restartServices
-          )
-        }
+        ${builtins.concatStringsSep "\n" (
+          map (
+            s: "echo ${s} >> ${config.xdg.dataHome}/plasma-manager/services_to_restart"
+          ) script.restartServices
+        )}
       fi
     fi
   '';
@@ -207,13 +210,18 @@ in
           }
         ];
 
-        configFile."autostart/plasma-manager-autostart.desktop".text = ''
-          [Desktop Entry]
-          Type=Application
-          Name=Plasma Manager theme application
-          Exec=${config.xdg.dataHome}/plasma-manager/${topScriptName}
-          X-KDE-autostart-condition=ksmserver
-        '';
+        autostart = {
+          enable = lib.mkDefault true;
+          entries = [
+            (pkgs.writeText "plasma-manager-autostart.desktop" ''
+              [Desktop Entry]
+              Type=Application
+              Name=Plasma Manager theme application
+              Exec=${config.xdg.dataHome}/plasma-manager/${topScriptName}
+              X-KDE-autostart-condition=ksmserver
+            '')
+          ];
+        };
       };
 
   # Due to the fact that running certain desktop-scripts can reset what has
