@@ -163,7 +163,22 @@ in
               in
               createScriptContent "desktop_script_${name}" layoutScriptPath script ''
                 ${script.preCommands}
-                qdbus org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$(cat ${layoutScriptPath})"
+                qdbus_bin=""
+                for candidate in qdbus qdbus6 qdbus-qt6; do
+                  if candidate_path="$(command -v "$candidate" 2>/dev/null)" \
+                    && "$candidate_path" org.kde.plasmashell /PlasmaShell >/dev/null; then
+                    qdbus_bin="$candidate_path"
+                    break
+                  fi
+                done
+                if [ -z "$qdbus_bin" ]; then
+                  echo "plasma-manager: no working qdbus client found for org.kde.plasmashell /PlasmaShell" >&2
+                  success=0
+                elif ! layout_script="$(cat ${lib.escapeShellArg layoutScriptPath})"; then
+                  success=0
+                elif ! "$qdbus_bin" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$layout_script"; then
+                  success=0
+                fi
                 ${script.postCommands}
               ''
             ) cfg.startup.desktopScript)
