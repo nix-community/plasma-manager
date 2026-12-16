@@ -92,7 +92,7 @@ let
   createScriptContent = name: sha256sumFile: script: text: {
     "plasma-manager/${cfg.startup.scriptsDir}/${builtins.toString script.priority}_${name}.sh" = {
       text = ''
-        #!/bin/sh
+        #!/usr/bin/env bash
         ${
           if script.runAlways then
             (createScriptContentRunAlways name text)
@@ -200,7 +200,7 @@ in
           {
             "plasma-manager/${topScriptName}" = {
               text = ''
-                #!/bin/sh
+                #!${lib.getExe pkgs.bash}
 
                 services_restart_file="${config.xdg.dataHome}/plasma-manager/services_to_restart"
 
@@ -210,7 +210,7 @@ in
                 if [ -f $services_restart_file ]; then rm $services_restart_file; fi
 
                 for script in ${config.xdg.dataHome}/plasma-manager/${cfg.startup.scriptsDir}/*.sh; do
-                  [ -x "$script" ] && $script
+                  [ -x "$script" ] && "${lib.getExe pkgs.bash}" "$script"
                 done
 
                 # Restart the services
