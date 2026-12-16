@@ -240,11 +240,17 @@ in
         lib.mkIf anyPanelSet (
           let
             anyNonDefaultScreens = ((builtins.any (panel: panel.screen != null)) cfg.panels);
+            appletsrc = lib.escapeShellArg "${config.xdg.configHome}/plasma-org.kde.plasma.desktop-appletsrc";
+            appletsrcBak = lib.escapeShellArg "${config.xdg.configHome}/plasma-org.kde.plasma.desktop-appletsrc.plasma-manager.bak";
             panelPreCMD = ''
-              # We delete plasma-org.kde.plasma.desktop-appletsrc to hinder it
-              # growing indefinitely. See:
-              # https://github.com/nix-community/plasma-manager/issues/76
-              [ -f ${config.xdg.configHome}/plasma-org.kde.plasma.desktop-appletsrc ] && rm ${config.xdg.configHome}/plasma-org.kde.plasma.desktop-appletsrc
+              # Move plasma-org.kde.plasma.desktop-appletsrc aside to hinder it
+              # growing indefinitely (#76), while keeping a backup to restore if
+              # evaluateScript fails.
+              appletsrc=${appletsrc}
+              appletsrc_bak=${appletsrcBak}
+              if [ -f "$appletsrc" ]; then
+                mv -f -- "$appletsrc" "$appletsrc_bak"
+              fi
             '';
             panelLayoutStr = (
               import ../lib/panel.nix {
@@ -252,14 +258,16 @@ in
                 inherit config;
               }
             );
-            panelPostCMD = (
-              if anyNonDefaultScreens then
-                ''
-                  sed -i 's/^lastScreen\\x5b$i\\x5d=/lastScreen[$i]=/' ${config.xdg.configHome}/plasma-org.kde.plasma.desktop-appletsrc
-                ''
-              else
-                ""
-            );
+            panelPostCMD = ''
+              if [ "$success" -eq 1 ]; then
+                rm -f -- "$appletsrc_bak"
+                ${lib.optionalString anyNonDefaultScreens ''
+                  sed -i 's/^lastScreen\\x5b$i\\x5d=/lastScreen[$i]=/' "$appletsrc"
+                ''}
+              elif [ -f "$appletsrc_bak" ] && [ ! -f "$appletsrc" ]; then
+                mv -f -- "$appletsrc_bak" "$appletsrc"
+              fi
+            '';
           in
           {
             preCommands = panelPreCMD;

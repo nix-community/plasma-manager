@@ -92,7 +92,7 @@ let
   createScriptContent = name: sha256sumFile: script: text: {
     "plasma-manager/${cfg.startup.scriptsDir}/${builtins.toString script.priority}_${name}.sh" = {
       text = ''
-        #!/bin/sh
+        #!/usr/bin/env bash
         ${
           if script.runAlways then
             (createScriptContentRunAlways name text)
@@ -163,7 +163,22 @@ in
               in
               createScriptContent "desktop_script_${name}" layoutScriptPath script ''
                 ${script.preCommands}
-                qdbus org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$(cat ${layoutScriptPath})"
+                qdbus_bin=""
+                for candidate in qdbus qdbus6 qdbus-qt6; do
+                  if candidate_path="$(command -v "$candidate" 2>/dev/null)" \
+                    && "$candidate_path" org.kde.plasmashell /PlasmaShell >/dev/null; then
+                    qdbus_bin="$candidate_path"
+                    break
+                  fi
+                done
+                if [ -z "$qdbus_bin" ]; then
+                  echo "plasma-manager: no working qdbus client found for org.kde.plasmashell /PlasmaShell" >&2
+                  success=0
+                elif ! layout_script="$(cat ${lib.escapeShellArg layoutScriptPath})"; then
+                  success=0
+                elif ! "$qdbus_bin" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$layout_script"; then
+                  success=0
+                fi
                 ${script.postCommands}
               ''
             ) cfg.startup.desktopScript)
@@ -185,7 +200,7 @@ in
           {
             "plasma-manager/${topScriptName}" = {
               text = ''
-                #!/bin/sh
+                #!${lib.getExe pkgs.bash}
 
                 services_restart_file="${config.xdg.dataHome}/plasma-manager/services_to_restart"
 
@@ -195,7 +210,7 @@ in
                 if [ -f $services_restart_file ]; then rm $services_restart_file; fi
 
                 for script in ${config.xdg.dataHome}/plasma-manager/${cfg.startup.scriptsDir}/*.sh; do
-                  [ -x "$script" ] && $script
+                  [ -x "$script" ] && "${lib.getExe pkgs.bash}" "$script"
                 done
 
                 # Restart the services
