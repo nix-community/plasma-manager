@@ -185,7 +185,8 @@ in
             default = null;
             example = "manually";
             description = "How to sort tasks";
-            apply = getIndexFromEnum enumVals;
+            # Plasma uses 5 for sorting by last activation, which the widget doesn't support.
+            apply = value: if value == "byHorizontalPosition" then 6 else getIndexFromEnum enumVals value;
           };
         minimizeActiveTaskOnClick = mkBoolOption "Whether to minimize the currently-active task when clicked. If false, clicking on the currently-active task will do nothing.";
         middleClickAction =
