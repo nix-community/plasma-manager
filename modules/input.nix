@@ -383,7 +383,7 @@ in
       in
       {
         assertion = (builtins.length invalidHexCodes) == 0;
-        message = "Invalid hex-code for product or vendor-ID in the input module in plasma-manager: ${builtins.head invalidHexCodes}";
+        message = "Invalid hex-code for product or vendor-ID in the input module in plasma-manager: ${lib.concatStringsSep ", " invalidHexCodes}";
       }
     )
   ];
