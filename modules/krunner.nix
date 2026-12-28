@@ -70,6 +70,22 @@ in
       })
     ];
 
+    # Plasma 6.7 replaced ActivateWhenTypingOnDesktop with a setting of the
+    # desktop itself, which selects icons instead of opening KRunner.
+    startup.desktopScript."krunner_activate_when_typing" =
+      lib.mkIf (cfg.krunner.activateWhenTypingOnDesktop != null)
+        {
+          text = ''
+            for (const desktop of desktops()) {
+              desktop.currentConfigGroup = ["General"];
+              desktop.writeConfig("useTypeAhead", ${
+                lib.boolToString (!cfg.krunner.activateWhenTypingOnDesktop)
+              });
+            }
+          '';
+          priority = 3;
+        };
+
     shortcuts."services/org.kde.krunner.desktop" = lib.mkMerge [
       (lib.mkIf (cfg.krunner.shortcuts.launch != null) {
         _launch = cfg.krunner.shortcuts.launch;
