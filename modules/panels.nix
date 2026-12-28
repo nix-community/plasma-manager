@@ -140,6 +140,15 @@ let
           '';
         };
         floating = lib.mkEnableOption "floating style.";
+        floatingApplets = lib.mkOption {
+          type = with lib.types; nullOr bool;
+          default = null;
+          example = true;
+          description = ''
+            Whether the popups of the panel's widgets float, even if the panel
+            itself does not. Requires Plasma 6.8 or later.
+          '';
+        };
         widgets = lib.mkOption {
           type = lib.types.listOf widgets.type;
           default = [
